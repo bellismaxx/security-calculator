@@ -2,11 +2,11 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Safe Haven Quote">
-<title>Custom Security System</title>
+<title>Pinpoint and Realtor installs</title>
 <style>
 :root{--bg:#f6f7f9;--card:#fff;--text:#111;--muted:#666;--line:#e3e5e8;--accent:#1d6ef5;}
 @media (prefers-color-scheme:dark){:root{--bg:#111316;--card:#1b1e22;--text:#f2f2f2;--muted:#9aa0a6;--line:#2c3036;}}
@@ -78,85 +78,502 @@ input{font-size:23px}
 table{font-size:21px}
 .bar .s{font-size:19px}.bar .t{font-size:38px}.bar .p{font-size:23px}.bar button{font-size:21px;height:58px}
 .note{font-size:18px}
+html,body,button,input,.seg button{touch-action:manipulation}
+
+.deako-row{gap:12px}
+.deako-row .deako-name{flex:1;min-width:0}
+.deako-row .deako-price{flex:0 0 140px}
+button.add-item{font-size:21px;height:58px;padding:0 18px;min-width:0;width:auto;margin-top:8px}
+
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
+.tabs button{font-size:21px;padding:0 18px;height:58px;flex:1 1 200px}
+.tabs button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.panel{display:none}
+.panel.on{display:block}
+
+.muted{color:var(--muted)}
+.free-open{width:100%;margin-top:0}
+.free-summary{margin-top:12px;color:var(--muted)}
+.free-summary table{width:100%;font-size:21px}
+.free-summary td{padding:8px 0}
+.bar{position:static}
+.modal-backdrop{display:none;position:fixed;inset:0;z-index:1000;background:rgba(0,0,0,.45);padding:16px;padding-bottom:calc(16px + env(safe-area-inset-bottom));align-items:flex-end;justify-content:center}
+@media (min-width:600px){.modal-backdrop{align-items:center}}
+.modal-backdrop.on{display:flex}
+.modal-card{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:20px;padding:16px 16px calc(16px + env(safe-area-inset-bottom));width:min(640px,100%);max-height:min(86vh,900px);display:flex;flex-direction:column;gap:12px;overflow:hidden}
+.modal-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.modal-head h2{margin:0}
+.modal-list{overflow:auto;-webkit-overflow-scrolling:touch;flex:1;min-height:0}
+.free-row{display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--line);min-height:0}
+.free-row label{display:flex;align-items:center;gap:12px;flex:1;min-width:0;margin:0;color:var(--text);font-size:21px}
+.free-row input[type=checkbox]{width:28px;height:28px;flex:none;accent-color:var(--accent)}
+.free-row input[type=number]{width:96px;flex:none;text-align:center;padding:10px}
+.free-row input[type=number]:disabled{opacity:.45}
+button.modal-done{width:100%;margin-top:0}
+
+.bar-actions{display:flex;flex-wrap:wrap;gap:8px}
+button.proposal{background:var(--accent);color:#fff;border-color:var(--accent);font-size:21px;height:58px;padding:0 18px;min-width:0;width:auto}
 </style>
 </head>
 <body>
-<h1>Custom Security System</h1>
-<div class="grid" id="cats"></div>
-<div class="grid section">
-  <div class="card"><h2>Discount, voucher and activation fee</h2>
-    <div class="fields">
-      <div><label>Discount %</label><input id="disc" type="number" inputmode="decimal" min="0" max="100" placeholder="0"></div>
-      <div><label>Voucher code</label><input id="vcode" placeholder="Optional"></div>
-      <div><label>Voucher $ off</label><input id="vamt" type="number" inputmode="decimal" placeholder="0"></div>
-      <div><label>Activation Fee</label><input id="afee" type="number" inputmode="decimal" min="0" placeholder="0"></div>
-    </div>
-  </div>
-  <div class="card"><h2>Sales tax</h2>
-    <div class="seg" id="tax"></div>
-  </div>
-  <div class="card"><h2>Payment options</h2>
-    <div class="seg" id="plans"></div>
-    <table id="plantable" style="margin-top:10px"></table>
-    <div class="note">Payments include the selected tax and are estimates; Synchrony's approved terms are final.</div>
-  </div>
+<div class="tabs" id="maintabs">
+  <button type="button" class="on" data-panel="calc-pinpoint">Pinpoint and Realtor installs</button>
+  <button type="button" data-panel="calc-builder">Builder Install</button>
 </div>
-<div class="card section" id="summaryCard" style="display:none"><h2>Items on this quote</h2><table id="summary"></table></div>
-
-<div class="bar">
-  <div class="info" id="barinfo"></div>
-  <button id="reset">New quote</button>
-</div>
+<div class="panel on" id="calc-pinpoint"></div>
+<div class="panel" id="calc-builder"></div>
 
 <script>
-const CATS=[
- ["Security",[["dw","Door/Window sensor",125],["dwbogo","Door/Window sensor (BOGO)",125,1],["shock","Shock sensor",149],["shockup","Shock upgrade",50],["motion","Motion sensor",219],["glass","Glass break sensor",229]]],
+const ALL_CATS=[
+ ["Base Equipment",[["basepanel","Panel",0,0,"included"],["basedw","Door Window Sensors",0,0,"included"],["basegb","Glass Break",0,0,"included"],["basemotion","Motion Detector",0,0,"included"]]],
+ ["Security",[["dw","Door/Window sensor",125],["dwbogo","Door/Window sensor (BOGO)",125,1],["dwpromo","Door Window Sensor Promo",49],["shock","Shock sensor",149],["shockup","Shock upgrade",50],["motion","Motion sensor",219],["glass","Glass break sensor",229]]],
  ["Life Safety",[["smoke","Smoke detector",229],["co","Carbon monoxide detector",219],["heat","Heat sensor",129]]],
  ["Video",[["outcam","Outdoor camera",349],["doorbell","Doorbell camera",349],["incam","Indoor camera",279]]],
  ["Automation",[["lock","Door lock",249],["garage","Garage controller",249],["thermo","Thermostat",249],["lamp","Lamp module",159]]],
- ["Remote Access",[["keypad","Secondary keypad",420],["fob","Keyfob",119]]],
- ["Custom Features",[["insiren","Indoor siren",129],["outsiren","Outdoor siren",299],["eero","Eero base Wi-Fi hub",159],["eeropro","Eero Pro Wi-Fi hub",250]]]
+ ["Remote Access",[["keypad","Secondary keypad",420],["fob","Keyfob",119],["fobpromo","Key Fob Promo",49]]],
+ ["Custom Features",[["insiren","Indoor siren",129],["outsiren","Outdoor siren",299],["eero","Eero base Wi-Fi hub",159],["eeropro","Eero Pro Wi-Fi hub",250],["floodsensor","Flood Sensor",149]]]
 ];
 const PLANS=[["full","Pay in full"],["flex","Flex Pay (3 payments)"],["s36","Synchrony 36 mo, 0%"],["s25","Synchrony 25 mo, 0%"]];
 const TAX=[["0","No tax"],["6.5","6.5%"],["7.5","7.5%"]];
-let qty={},tax="6.5",plan="full";
-const $=id=>document.getElementById(id);
 const money=n=>"$"+n.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
 const line=(it,q)=>(it[3]?Math.ceil(q/2):q)*it[2];
-function buildCats(){
- $("cats").innerHTML=CATS.map(([c,items],ci)=>`<div class="card"><h2>${c}<span id="ct${ci}"></span></h2><div class="items">`+
-  items.map(it=>`<div class="row"><div class="name">${it[1]}</div>
-  <div class="qty"><button data-id="${it[0]}" data-d="-1" id="m_${it[0]}">−</button><span class="n" id="q_${it[0]}">0</span><button class="plus" data-id="${it[0]}" data-d="1">+</button></div></div>`).join("")+`</div></div>`).join("");
- $("cats").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const id=b.dataset.id;qty[id]=Math.max(0,(qty[id]||0)+ +b.dataset.d);render();});
+
+function createCalculator(root, {title, includeBogo, deakoLights}){
+  const prefix=root.id+"_";
+  const $=id=>document.getElementById(prefix+id);
+  const CATS=ALL_CATS.map(([c,items])=>{
+    const list=includeBogo ? items.slice() : items.filter(it=>!it[3]);
+    if(!includeBogo && c==="Video") list.push(["floodcam","Flood Light Camera",499]);
+    return [c,list];
+  });
+  let qty={},tax="6.5",plan="full";
+  let freeQty={};
+  root.freeOrDiscountedEquipment=freeQty;
+  root.baseEquipment={};
+  function defaultDeako(){
+    return [
+      {id:"d1",name:"Deako Simple Dimmer",price:"79",qty:0,stock:true},
+      {id:"d2",name:"Deako Smart Switch",price:"149",qty:0,stock:true},
+      {id:"d3",name:"Deako Smart Dimmer",price:"179",qty:0,stock:true}
+    ];
+  }
+  let deako=deakoLights?defaultDeako():[],deakoSeq=3;
+
+  root.innerHTML=`<h1>${title}</h1>
+<div class="grid" id="${prefix}cats"></div>
+<div class="grid section">
+  <div class="card" id="${prefix}freeequip">
+    <button type="button" class="add-item free-open" id="${prefix}freeOpen">Free or Discounted Equipment</button>
+    <div class="free-summary muted" id="${prefix}freeSummary">No items yet.</div>
+  </div>
+  <div class="modal-backdrop" id="${prefix}freeModal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="${prefix}freeTitle">
+      <div class="modal-head">
+        <h2 id="${prefix}freeTitle">Free or Discounted Equipment</h2>
+        <button type="button" class="modal-close" id="${prefix}freeClose" aria-label="Close">×</button>
+      </div>
+      <div class="modal-list" id="${prefix}freeList"></div>
+      <button type="button" class="add-item modal-done" id="${prefix}freeDone">Done</button>
+    </div>
+  </div>
+</div>
+<div class="grid section">
+  <div class="card"><h2>Discount, voucher and activation fee</h2>
+    <div class="fields">
+      <div><label>Discount %</label><input id="${prefix}disc" type="number" inputmode="decimal" min="0" max="100" placeholder="0"></div>
+      <div><label>Discount Type</label><input id="${prefix}vcode" type="text" placeholder="e.g. Military Discount"></div>
+      <div><label>Voucher $ off</label><input id="${prefix}vamt" type="number" inputmode="decimal" placeholder="0"></div>
+      <div><label>Activation Fee</label><input id="${prefix}afee" type="number" inputmode="decimal" min="0" placeholder="0"></div>
+    </div>
+  </div>
+  <div class="card"><h2>Sales tax</h2>
+    <div class="seg" id="${prefix}tax"></div>
+  </div>
+  <div class="card"><h2>Payment options</h2>
+    <div class="seg" id="${prefix}plans"></div>
+    <table id="${prefix}plantable" style="margin-top:10px"></table>
+    <div class="note">Payments include the selected tax and are estimates; Synchrony's approved terms are final.</div>
+  </div>
+</div>
+<div class="bar" id="${prefix}bar">
+  <div class="info" id="${prefix}barinfo"></div>
+  <div class="bar-actions">
+    <button type="button" id="${prefix}reset">New quote</button>
+    <button type="button" class="proposal" id="${prefix}proposal">Generate Proposal</button>
+  </div>
+</div>
+<div class="card section" id="${prefix}summaryCard" style="display:none"><h2>Items on this quote</h2><table id="${prefix}summary"></table></div>`;
+
+  function equipmentList(){
+    const list=[];
+    CATS.forEach(([c,items])=>{ if(c==="Base Equipment") return; items.forEach(it=>{ if(it[4]!=="included") list.push({id:it[0],name:it[1]}); }); });
+    if(deakoLights) deako.forEach(it=>list.push({id:it.id,name:(it.name||"").trim()||"Deako Lights"}));
+    return list;
+  }
+  function drawFreeSummary(){
+    const known=equipmentList();
+    Object.keys(freeQty).forEach(id=>{ if(!known.some(x=>x.id===id) || !(freeQty[id]>0)) delete freeQty[id]; });
+    root.freeOrDiscountedEquipment=freeQty;
+    const items=known.filter(it=>freeQty[it.id]>0);
+    if(!items.length){$("freeSummary").textContent="No items yet.";return;}
+    $("freeSummary").innerHTML="<table>"+items.map(it=>`<tr><td>${esc(it.name)}</td><td>${freeQty[it.id]}</td></tr>`).join("")+"</table>";
+  }
+  function drawFreeList(){
+    const list=equipmentList();
+    $("freeList").innerHTML=list.map(it=>{
+      const on=freeQty[it.id]>0;
+      const q=on?freeQty[it.id]:1;
+      return `<div class="free-row"><label><input type="checkbox" data-free-id="${it.id}"${on?" checked":""}> <span>${esc(it.name)}</span></label><input type="number" inputmode="numeric" min="1" step="1" data-free-qty="${it.id}" value="${q}"${on?"":" disabled"}></div>`;
+    }).join("");
+  }
+  function openFree(){drawFreeList();$("freeModal").hidden=false;$("freeModal").classList.add("on");}
+  function closeFree(){$("freeModal").classList.remove("on");$("freeModal").hidden=true;drawFreeSummary();}
+  function buildCats(){
+    $("cats").innerHTML=CATS.map(([c,items],ci)=>`<div class="card"><h2>${c}<span id="${prefix}ct${ci}"></span></h2><div class="items">`+
+     items.map(it=>`<div class="row"><div class="name">${it[1]}${it[4]==="included"?`<div class="price">Included, $0</div>`:""}</div>
+     <div class="qty"><button data-id="${it[0]}" data-d="-1" id="${prefix}m_${it[0]}">−</button><span class="n" id="${prefix}q_${it[0]}">0</span><button class="plus" data-id="${it[0]}" data-d="1">+</button></div></div>`).join("")+`</div></div>`).join("");
+    $("cats").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const id=b.dataset.id;qty[id]=Math.max(0,(qty[id]||0)+ +b.dataset.d);render();});
+  }
+  function seg(el,opts,set){$(el).innerHTML=opts.map(([v,l])=>`<button data-v="${v}">${l}</button>`).join("");
+    $(el).addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;set(b.dataset.v);render();});}
+  function render(){
+    let sub=0,count=0,rows=[];
+    const baseState={};
+    CATS.forEach(([c,items],ci)=>{let ct=0;items.forEach(it=>{const q=qty[it[0]]||0;
+     $("q_"+it[0]).textContent=q;$("m_"+it[0]).disabled=!q;
+     if(it[4]==="included"){ if(q){baseState[it[0]]=q;rows.push([it[1],q,"Included","$0.00",true]);} return; }
+     const lt=line(it,q);ct+=lt;sub+=lt;count+=q;
+     if(q)rows.push([it[1],q,money(it[2])+(it[3]?" BOGO":""),money(lt)]);});
+     $("ct"+ci).textContent="";});
+    root.baseEquipment=baseState;
+    if(deakoLights){
+      deako.forEach(it=>{
+        const q=Math.max(0,it.qty||0);
+        const price=Math.max(0,parseFloat(it.price)||0);
+        const label=(it.name||"").trim()||"Deako Lights";
+        const lt=price*q;
+        const qEl=$("deakoq_"+it.id),mEl=$("deakom_"+it.id);
+        if(qEl)qEl.textContent=q;if(mEl)mEl.disabled=!q;
+        if(q){sub+=lt;count+=q;rows.push([label,q,money(price),money(lt)]);}
+      });
+    }
+    const raw=parseFloat($("disc").value)||0;const pct=Math.min(100,Math.max(0,raw));const disc=sub*pct/100;
+    const vcode=$("vcode").value.trim();const v=Math.min(Math.max(0,parseFloat($("vamt").value)||0),sub-disc);
+    const fee=Math.max(0,parseFloat($("afee").value)||0);const after=sub-disc-v;const t=after*(+tax)/100;const total=after+t+fee;
+    const pay={full:money(total),flex:"3 × "+money(total/3),s36:money(total/36)+"/mo × 36",s25:money(total/25)+"/mo × 25"};
+    $("plantable").innerHTML=PLANS.map(([k,l])=>`<tr><td>${l}</td><td>${pay[k]}</td></tr>`).join("");
+    $("tax").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.v===tax));
+    $("plans").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.v===plan));
+    const planLine={full:"",flex:"3 payments of "+money(total/3),s36:money(total/36)+"/mo for 36 months",s25:money(total/25)+"/mo for 25 months"}[plan];
+    $("barinfo").innerHTML=`<span class="s">${count} devices</span><span class="s">Subtotal ${money(sub)}</span>`+
+     (disc?`<span class="s">Discount ${pct}% −${money(disc)}</span>`:"")+(vcode?`<span class="s">Discount type: ${vcode.replace(/&/g,"&amp;").replace(/</g,"&lt;")}</span>`:"")+(v?`<span class="s">Voucher −${money(v)}</span>`:"")+
+     (t?`<span class="s">Tax ${tax}% ${money(t)}</span>`:"")+(fee?`<span class="s">Activation fee ${money(fee)}</span>`:"")+`<span class="t">Total ${money(total)}</span>`+(planLine?`<span class="p">${planLine}</span>`:"");
+    if(rows.length){$("summaryCard").style.display="";
+     let r=rows.map(x=>`<tr><td>${x[0]}</td><td>${x[1]}</td>${x[4]?`<td>Included, $0</td>`:""}</tr>`).join("");
+     $("summary").innerHTML=r;} else {$("summaryCard").style.display="none";$("summary").innerHTML="";}
+    drawFreeSummary();
+  }
+  function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+  function drawDeako(){
+    if(!deakoLights) return;
+    $("deakoList").innerHTML=deako.map(it=>`<div class="row deako-row">
+      <input class="deako-name" data-deako-id="${it.id}" data-deako-field="name" placeholder="Name" value="${esc(it.name)}">
+      <input class="deako-price" data-deako-id="${it.id}" data-deako-field="price" type="number" inputmode="decimal" min="0" placeholder="0" value="${esc(it.price)}">
+      <div class="qty"><button type="button" data-deako-id="${it.id}" data-deako-d="-1" id="${prefix}deakom_${it.id}">−</button><span class="n" id="${prefix}deakoq_${it.id}">${it.qty||0}</span><button type="button" class="plus" data-deako-id="${it.id}" data-deako-d="1">+</button></div>
+      ${it.stock?"":`<button type="button" data-deako-remove="${it.id}" aria-label="Remove">×</button>`}
+    </div>`).join("");
+  }
+  buildCats();seg("tax",TAX,v=>tax=v);seg("plans",PLANS,v=>plan=v);
+  if(deakoLights){
+    const card=document.createElement("div");
+    card.className="card section";
+    card.id=prefix+"deakoCard";
+    card.innerHTML=`<h2>Deako Lights</h2>
+      <div id="${prefix}deakoList"></div>
+      <button type="button" class="add-item" id="${prefix}deakoAdd">Add item</button>`;
+    $("cats").insertAdjacentElement("afterend",card);
+    $("deakoAdd").addEventListener("click",()=>{deako.push({id:"d"+(++deakoSeq),name:"",price:"",qty:0,stock:false});drawDeako();render();});
+    card.addEventListener("input",e=>{
+      const el=e.target;const id=el.dataset.deakoId;const field=el.dataset.deakoField;
+      if(!id||!field)return;
+      const it=deako.find(x=>x.id===id);if(!it)return;
+      it[field]=el.value;render();
+    });
+    card.addEventListener("click",e=>{
+      const rem=e.target.closest("button[data-deako-remove]");
+      if(rem){deako=deako.filter(x=>x.id!==rem.dataset.deakoRemove);drawDeako();render();return;}
+      const b=e.target.closest("button[data-deako-d]");if(!b)return;
+      const it=deako.find(x=>x.id===b.dataset.deakoId);if(!it)return;
+      it.qty=Math.max(0,(it.qty||0)+ +b.dataset.deakoD);render();
+    });
+    drawDeako();
+  }
+  $("freeOpen").addEventListener("click",openFree);
+  $("freeDone").addEventListener("click",closeFree);
+  $("freeClose").addEventListener("click",closeFree);
+  $("freeModal").addEventListener("click",e=>{if(e.target===$("freeModal")) closeFree();});
+  $("freeList").addEventListener("change",e=>{
+    const cb=e.target.closest("input[type=checkbox][data-free-id]");if(!cb)return;
+    const id=cb.dataset.freeId;
+    const qtyInput=$("freeList").querySelector(`[data-free-qty="${id}"]`);
+    if(cb.checked){const q=Math.max(1,parseInt(qtyInput.value,10)||1);freeQty[id]=q;qtyInput.value=q;qtyInput.disabled=false;}
+    else{delete freeQty[id];qtyInput.value=1;qtyInput.disabled=true;}
+    root.freeOrDiscountedEquipment=freeQty;
+  });
+  $("freeList").addEventListener("input",e=>{
+    const inp=e.target.closest("input[data-free-qty]");if(!inp)return;
+    const id=inp.dataset.freeQty;if(!(id in freeQty))return;
+    freeQty[id]=Math.max(1,parseInt(inp.value,10)||1);
+    root.freeOrDiscountedEquipment=freeQty;
+  });
+  const SYSTEM_CREDIT=1200;
+  function catalogMap(){
+    const map={};
+    CATS.forEach(([c,items])=>items.forEach(it=>{
+      map[it[0]]={id:it[0],name:it[1],price:+it[2]||0,bogo:!!it[3],included:it[4]==="included",cat:c};
+    }));
+    if(deakoLights) deako.forEach(it=>{
+      map[it.id]={id:it.id,name:(it.name||"").trim()||"Deako Lights",price:Math.max(0,parseFloat(it.price)||0),bogo:false,included:false,cat:"Deako Lights"};
+    });
+    return map;
+  }
+  function pMoney(n){
+    const s=Math.abs(n).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+    return (n<0?"-":"")+"$"+s;
+  }
+  function pNum(n){ return Math.abs(n).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2}); }
+  function paidAmt(it,q){ return (it.bogo?Math.ceil(q/2):q)*it.price; }
+  function bogoSave(it,q){ return it.bogo? (q-Math.ceil(q/2))*it.price : 0; }
+  function proposalGroup(cat){
+    if(cat==="Base Equipment") return "Base Equipment";
+    if(cat==="Security") return "Total Security - Full Perimeter and Glass Break";
+    if(cat==="Life Safety") return "Total Life and Safety";
+    if(cat==="Video") return "Surveillance";
+    return "Custom Features";
+  }
+  function collectProposal(){
+    const map=catalogMap();
+    const groups={
+      "Base Equipment":{base:[],paid:[]},
+      "Total Security - Full Perimeter and Glass Break":{base:[],paid:[]},
+      "Total Life and Safety":{base:[],paid:[]},
+      "Surveillance":{base:[],paid:[]},
+      "Custom Features":{base:[],paid:[]}
+    };
+    let sub=0;
+    function addItem(it,q){
+      if(!it||!q) return;
+      const g=proposalGroup(it.cat);
+      if(it.included){
+        groups[g].base.push({id:it.id,name:it.name,qty:q,price:0,line:0,save:0,included:true});
+        return;
+      }
+      const lineAmt=paidAmt(it,q), save=bogoSave(it,q);
+      sub+=lineAmt;
+      groups[g].paid.push({id:it.id,name:it.name,qty:q,price:it.price,line:lineAmt,save,included:false,bogo:it.bogo});
+    }
+    CATS.forEach(([,items])=>items.forEach(raw=>addItem(map[raw[0]], qty[raw[0]]||0)));
+    if(deakoLights) deako.forEach(it=>addItem(map[it.id], Math.max(0,it.qty||0)));
+    const raw=parseFloat($("disc").value)||0;const pct=Math.min(100,Math.max(0,raw));const disc=sub*pct/100;
+    const vcode=$("vcode").value.trim();const v=Math.min(Math.max(0,parseFloat($("vamt").value)||0),Math.max(0,sub-disc));
+    const fee=Math.max(0,parseFloat($("afee").value)||0);
+    const after=Math.max(0,sub-disc-v);const taxAmt=after*(+tax)/100;const total=after+taxAmt+fee;
+    const unitPrices={};
+    Object.values(map).forEach(it=>{ unitPrices[it.id]=it.price; });
+    const discLines=[];
+    Object.keys(freeQty||{}).forEach(id=>{
+      const q=freeQty[id]||0; if(q<=0) return;
+      const unit=unitPrices[id];
+      if(!(unit>0)) return;
+      for(let i=0;i<q;i++) discLines.push({id,unit});
+    });
+    const discSum=discLines.reduce((s,x)=>s+x.unit,0);
+    const afterDisc=Math.max(0,after-discSum);
+    const tax2=afterDisc*(+tax)/100;
+    const total2=afterDisc+tax2+fee;
+    return {groups,sub,pct,disc,vcode,v,fee,after,taxAmt,total,taxRate:+tax,discLines,discSum,afterDisc,tax2,total2,title};
+  }
+  function pFig(n, withDollar){
+    const v=Math.round(Math.abs(Number(n)||0)*100)/100;
+    const whole=Math.round(v*100)%100===0;
+    const num=v.toLocaleString("en-US", whole?{maximumFractionDigits:0}:{minimumFractionDigits:2,maximumFractionDigits:2});
+    return (withDollar?"$":"")+num;
+  }
+  function buildProposalHTML(){
+    const d=collectProposal();
+    const brace=`<div class="brace-wrap" aria-hidden="true"><svg class="brace" viewBox="-8 0 52 200" preserveAspectRatio="none"><path d="M8 2 C-4 3 -6 12 10 22 C24 32 26 48 26 72 C26 90 38 96 38 100 C38 104 26 110 26 128 C26 152 24 168 10 178 C-6 188 -4 197 8 198" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>`;
+    const rule=`<div class="lad-rule" aria-hidden="true"><svg viewBox="0 0 240 8" preserveAspectRatio="none"><path d="M2 4.2 C28 3.1 52 4.6 78 3.8 C108 2.9 132 4.7 164 3.6 C190 2.8 214 4.5 238 3.9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></div>`;
+    const headClass={
+      "Base Equipment":" phead-base",
+      "Total Security - Full Perimeter and Glass Break":" phead-sec",
+      "Total Life and Safety":" phead-life",
+      "Surveillance":" phead-surv",
+      "Custom Features":" phead-cust"
+    };
+    const groupOrder=["Base Equipment","Total Security - Full Perimeter and Glass Break","Total Life and Safety","Surveillance","Custom Features"];
+    let left="";
+    groupOrder.forEach(name=>{
+      const g=d.groups[name];
+      if(!g.base.length && !g.paid.length) return;
+      let rows="";
+      g.base.forEach(it=>{
+        rows+=`<div class="pline" data-kind="base" data-id="${esc(it.id)}"><span class="pq">${it.qty}</span> <span class="pn">${esc(it.name)}</span></div>`;
+      });
+      g.paid.forEach(it=>{
+        const save=it.save?` <span class="psave">(${pFig(it.save,true)} free)</span>`:"";
+        rows+=`<div class="pline" data-kind="paid" data-id="${esc(it.id)}"><span class="pq">${it.qty}</span> <span class="pn">${esc(it.name)}${save}</span></div>`;
+      });
+      const headHtml=name==="Total Security - Full Perimeter and Glass Break"
+        ? "Total Security -<br>Full Perimeter and Glass Break"
+        : esc(name);
+      left+=`<div class="pgroup" data-group="${esc(name)}"><div class="plines">${rows}</div>${brace}<div class="phead${headClass[name]||""}">${headHtml}</div></div>`;
+    });
+    if(!left) left=`<div class="pempty">No equipment selected.</div>`;
+    const tsv=d.sub+SYSTEM_CREDIT;
+    let ladder=`<div class="lad-title" id="tsv"><span class="lad-lab">Total System Value</span></div>
+      <div class="lad-row lad-hero" id="tsvAmt"><span class="lad-amt" data-val="${tsv}">${pFig(tsv,true)}</span></div>
+      <div class="lad-row" id="sysDisc"><span class="lad-amt" data-val="${SYSTEM_CREDIT}">-${pFig(SYSTEM_CREDIT,false)}</span><span class="lad-lab">system discount</span></div>
+      ${rule}
+      <div class="lad-row lad-hero" id="systemPrice"><span class="lad-amt" data-val="${d.sub}">${pFig(d.sub,false)}</span></div>`;
+    if(d.disc>0){
+      ladder+=`<div class="lad-row" id="pctDisc"><span class="lad-amt" data-val="${d.disc}">-${pFig(d.disc,true)}</span><span class="lad-lab">${d.pct}% Discount</span></div>`;
+    }
+    if(d.v>0){
+      ladder+=`<div class="lad-row" id="voucher"><span class="lad-amt" data-val="${d.v}">-${pFig(d.v,true)}</span><span class="lad-lab">Voucher</span></div>
+        ${rule}
+        <div class="lad-row lad-hero" id="afterVoucher"><span class="lad-amt" data-val="${d.after}">${pFig(d.after,true)}</span></div>`;
+    } else if(d.disc>0){
+      ladder+=`${rule}
+        <div class="lad-row lad-hero" id="afterVoucher"><span class="lad-amt" data-val="${d.after}">${pFig(d.after,true)}</span></div>`;
+    }
+    if(d.fee>0){
+      ladder+=`<div class="lad-row" id="fee"><span class="lad-amt" data-val="${d.fee}">+${pFig(d.fee,true)}</span><span class="lad-lab">Activation Fee</span></div>`;
+    }
+    ladder+=`<div class="lad-row" id="taxLine"><span class="lad-amt" data-val="${d.taxAmt}">+${pFig(d.taxAmt,false)}</span><span class="lad-lab">TAX</span></div>
+      ${rule}
+      <div class="lad-total lad-hero"><span class="circled-wrap"><svg class="oval" viewBox="0 0 220 78" preserveAspectRatio="none" aria-hidden="true"><ellipse cx="110" cy="39" rx="104" ry="34" fill="none" stroke="currentColor" stroke-width="2.4"/></svg><span class="circled" data-val="${d.total}" id="circledTotal">${pFig(d.total,true)}</span></span></div>
+      <div class="lad-row" id="flexLine"><span class="lad-amt" data-val="${d.total/3}">${pFig(d.total/3,false)}</span><span class="lad-lab">FLEX</span></div>
+      <div class="lad-row" id="moLine"><span class="lad-amt" data-val="${d.total/36}">${pFig(d.total/36,true)}</span><span class="lad-lab">36 months</span></div>`;
+    let bottom="";
+    if(d.discLines.length && d.discSum>0){
+      const lines=d.discLines.map((x,i)=>`<div class="dline dline-${i+1}" data-val="${x.unit}"><span class="lad-amt">-${pFig(x.unit,false)}</span></div>`).join("");
+      const label=d.vcode||"Discount";
+      bottom=`<div class="pdisc" id="discountSection">
+        <div class="pdisc-mid">
+          <div class="dlabel">${esc(label)}</div>
+          <div class="dlines">${lines}</div>
+          <div class="dsum-rule" aria-hidden="true"><svg viewBox="0 0 200 10" preserveAspectRatio="none"><path d="M3 6 C28 4.2 54 6.4 84 5.1 C114 3.8 146 6.6 174 5 C188 4.3 197 5.8 198 6" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/></svg></div>
+          <div class="dsum" data-val="${d.discSum}">${pFig(d.discSum,true)}</div>
+        </div>
+        <div class="pdisc-right">
+          <div class="dalt dalt-1" id="discTotal" data-val="${d.total2}">-${pFig(d.total2,true)}</div>
+          <div class="dalt dalt-2" id="discFlex" data-val="${d.total2/3}">-${pFig(d.total2/3,true)} <span class="lad-lab">x3</span></div>
+          <div class="dalt dalt-3" id="discMo" data-val="${d.total2/36}">-${pFig(d.total2/36,true)} <span class="lad-lab">36/months</span></div>
+        </div>
+      </div>`;
+    }
+    return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Proposal — ${esc(d.title)}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&display=swap" rel="stylesheet">
+<style>
+@page{size:letter;margin:.12in}
+html,body{margin:0;background:#fff;color:#1a3d86}
+body{font-family:"Caveat","Segoe Print","Bradley Hand",cursive;font-weight:700;padding:0;font-size:23px;line-height:1.38;-webkit-font-smoothing:antialiased}
+.sheet{box-sizing:border-box;width:8.5in;max-width:100%;min-height:11in;margin:0 auto;padding:.28in .32in .28in .12in;background:#fff;display:flex;flex-direction:column}
+.playout{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(280px,0.98fr);gap:10px 20px;align-items:start;flex:0 0 auto}
+.pleft{display:flex;flex-direction:column;gap:24px;min-width:0;margin:0;padding:0}
+.pgroup{display:grid;grid-template-columns:minmax(0,1.2fr) 40px minmax(130px,0.85fr);gap:2px 6px;align-items:stretch;padding:16px 0;margin:0;color:#1a3d86;overflow:visible}
+.plines{padding:4px 2px 4px 0;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:8px}
+.pline{display:grid;grid-template-columns:1.35em 1fr;gap:6px;align-items:baseline;padding:0;margin:0;font-size:23px;line-height:1.4}
+.pq{min-width:1.1em;text-align:left}
+.pn{min-width:0}
+.psave{font-weight:700;white-space:nowrap}
+.brace-wrap{position:relative;width:40px;min-height:0;align-self:stretch;overflow:visible}
+.brace-wrap .brace{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:visible;color:#1a3d86}
+.phead{display:flex;align-items:center;font-size:26px;line-height:1.2;padding:0 0 0 2px;margin:0;font-weight:700;max-width:100%;overflow-wrap:break-word}
+.phead-base{transform:rotate(-2deg);transform-origin:left center}
+.phead-sec{transform:rotate(-3deg);transform-origin:left center}
+.phead-life{transform:rotate(-2.5deg);transform-origin:left center}
+.phead-surv{transform:rotate(-2.2deg);transform-origin:left center}
+.phead-cust{transform:rotate(-3deg);transform-origin:left center}
+.pright{padding-top:2px;display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+.lad-title{text-align:center;font-size:28px;line-height:1.2;width:100%;align-self:stretch;margin:0 0 4px;font-weight:700}
+.lad-row{display:flex;flex-direction:row;flex-wrap:nowrap;align-items:baseline;justify-content:flex-start;gap:.55em;width:max-content;max-width:100%;margin:2px 0;font-size:26px;line-height:1.35;white-space:nowrap}
+.lad-lab{font-weight:700;text-align:left;margin:0;padding:0;flex:0 0 auto}
+.lad-amt{font-variant-numeric:tabular-nums;font-weight:700;text-align:left;margin:0;padding:0;flex:0 0 auto}
+.lad-rule{width:11em;max-width:100%;height:12px;margin:2px 0 6px;align-self:flex-start}
+.lad-rule svg{width:100%;height:100%;display:block;overflow:visible}
+.lad-total{display:flex;justify-content:center;width:100%;margin:4px 0 2px}
+.circled-wrap{position:relative;display:inline-flex;align-items:center;justify-content:center;padding:12px 26px;min-width:180px}
+.circled-wrap .oval{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.circled{position:relative;z-index:1;font-size:44px;font-weight:700;line-height:1;white-space:nowrap}
+.lad-hero{width:100%;justify-content:center;text-align:center}
+.lad-hero .lad-amt{font-size:42px;line-height:1.1}
+#tsvAmt .lad-amt{font-size:44px}
+#systemPrice .lad-amt,#afterVoucher .lad-amt{font-size:42px}
+.pdisc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);align-items:start;justify-content:stretch;width:100%;margin-top:6px;padding-top:0;column-gap:8px}
+.pdisc-mid{grid-column:1;justify-self:center;text-align:center;font-weight:700;transform:rotate(-0.7deg)}
+.pdisc-right{grid-column:2;justify-self:start;padding:1.5em 0 0 4px;text-align:left;transform:rotate(1.3deg);min-width:0}
+.dlabel{font-size:26px;line-height:1.05;margin-bottom:4px;transform:rotate(-1deg);display:inline-block;white-space:nowrap}
+.dlines{display:flex;flex-direction:column;align-items:center;gap:1px}
+.dlines .dline{display:flex;gap:8px;justify-content:center;font-size:26px;line-height:1.25}
+.dline-1{transform:rotate(-0.8deg) translateX(3px)}
+.dline-2{transform:rotate(1deg) translateX(-4px)}
+.dline-3{transform:rotate(-0.5deg) translateX(5px)}
+.dsum-rule{width:150px;height:12px;margin:4px auto 0}
+.dsum-rule svg{width:100%;height:100%;display:block;overflow:visible}
+.dsum{font-size:28px;line-height:1.2;margin:2px 0 0;transform:rotate(1.1deg);display:inline-block}
+.dalt{font-size:23px;line-height:1.2;margin:0;white-space:normal;max-width:100%}
+.dalt-1{transform:rotate(1.2deg) translateX(2px)}
+.dalt-2{transform:rotate(-0.9deg) translateX(-2px)}
+.dalt-3{transform:rotate(0.8deg) translateX(3px)}
+.pempty{opacity:.7}
+@media print{html,body{background:#fff}
+body{padding:0}
+.sheet{width:auto;min-height:0;padding:0;margin:0}
+.pdisc{break-inside:avoid}}
+@media screen and (max-width:700px){.sheet{width:auto;min-height:0;padding:16px}.playout{grid-template-columns:1fr}.pgroup{grid-template-columns:1fr 32px minmax(110px,0.9fr)}.pdisc{grid-template-columns:auto auto;margin-top:16px}}
+</style></head>
+<body><div class="sheet"><div class="playout"><div class="pleft">${left}</div><div class="pright">${ladder}${bottom}</div></div></div></body></html>`;
+  }
+  function openProposalTab(){
+    const html=buildProposalHTML();
+    let opened=false;
+    try{
+      const w=window.open("about:blank","_blank");
+      if(w){
+        w.document.open();
+        w.document.write(html);
+        w.document.close();
+        opened=true;
+      }
+    }catch(e){}
+    if(!opened){
+      const blob=new Blob([html],{type:"text/html"});
+      const url=URL.createObjectURL(blob);
+      if(!window.open(url,"_blank")) location.href=url;
+    }
+    return html;
+  }
+  root.buildProposalHTML=buildProposalHTML;
+  root.openProposalTab=openProposalTab;
+  root.collectProposal=collectProposal;
+  ["disc","vcode","vamt","afee"].forEach(id=>$(id).addEventListener("input",render));
+  $("reset").onclick=()=>{qty={};["disc","vcode","vamt","afee"].forEach(id=>$(id).value="");plan="full";if(deakoLights){deako=defaultDeako();deakoSeq=3;drawDeako();}freeQty={};root.freeOrDiscountedEquipment=freeQty;closeFree();render();};
+  $("proposal").addEventListener("click",openProposalTab);
+  render();
 }
-function seg(el,opts,get,set){$(el).innerHTML=opts.map(([v,l])=>`<button data-v="${v}">${l}</button>`).join("");
- $(el).addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;set(b.dataset.v);render();});}
-function render(){
- let sub=0,count=0,rows=[];
- CATS.forEach(([c,items],ci)=>{let ct=0;items.forEach(it=>{const q=qty[it[0]]||0;const lt=line(it,q);ct+=lt;sub+=lt;count+=q;
-  $("q_"+it[0]).textContent=q;$("m_"+it[0]).disabled=!q;
-  
-  if(q)rows.push([it[1],q,money(it[2])+(it[3]?" BOGO":""),money(lt)]);});
-  $("ct"+ci).textContent="";});
- const raw=parseFloat($("disc").value)||0;const pct=Math.min(100,Math.max(0,raw));const disc=sub*pct/100;
- const vcode=$("vcode").value.trim();const v=Math.min(Math.max(0,parseFloat($("vamt").value)||0),sub-disc);
- const fee=Math.max(0,parseFloat($("afee").value)||0);const after=sub-disc-v;const t=after*(+tax)/100;const total=after+t+fee;
- const pay={full:money(total),flex:"3 × "+money(total/3),s36:money(total/36)+"/mo × 36",s25:money(total/25)+"/mo × 25"};
- $("plantable").innerHTML=PLANS.map(([k,l])=>`<tr><td>${l}</td><td>${pay[k]}</td></tr>`).join("");
- document.querySelectorAll("#tax button").forEach(b=>b.classList.toggle("on",b.dataset.v===tax));
- document.querySelectorAll("#plans button").forEach(b=>b.classList.toggle("on",b.dataset.v===plan));
- const planLine={full:"",flex:"3 payments of "+money(total/3),s36:money(total/36)+"/mo for 36 months",s25:money(total/25)+"/mo for 25 months"}[plan];
- $("barinfo").innerHTML=`<span class="s">${count} devices</span><span class="s">Subtotal ${money(sub)}</span>`+
-  (disc?`<span class="s">Discount ${pct}% −${money(disc)}</span>`:"")+(v?`<span class="s">Voucher${vcode?" "+vcode:""} −${money(v)}</span>`:"")+
-  (t?`<span class="s">Tax ${tax}% ${money(t)}</span>`:"")+(fee?`<span class="s">Activation fee ${money(fee)}</span>`:"")+`<span class="t">Total ${money(total)}</span>`+(planLine?`<span class="p">${planLine}</span>`:"");
- if(rows.length){$("summaryCard").style.display="";
-  let r=rows.map(x=>`<tr><td>${x[0]}</td><td>${x[1]}</td></tr>`).join("");
-  $("summary").innerHTML=r;} else $("summaryCard").style.display="none";
-}
-buildCats();seg("tax",TAX,()=>tax,v=>tax=v);seg("plans",PLANS,()=>plan,v=>plan=v);
-["disc","vcode","vamt","afee"].forEach(id=>$(id).addEventListener("input",render));
-$("reset").onclick=()=>{qty={};["disc","vcode","vamt","afee"].forEach(id=>$(id).value="");plan="full";render();};
-render();
+
+createCalculator(document.getElementById("calc-pinpoint"),{title:"Pinpoint and Realtor installs",includeBogo:true});
+createCalculator(document.getElementById("calc-builder"),{title:"Builder Install",includeBogo:false,deakoLights:true});
+
+document.getElementById("maintabs").addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b)return;
+  document.querySelectorAll("#maintabs button").forEach(x=>x.classList.toggle("on",x===b));
+  document.querySelectorAll(".panel").forEach(p=>p.classList.toggle("on",p.id===b.dataset.panel));
+});
 </script>
 </body>
 </html>
