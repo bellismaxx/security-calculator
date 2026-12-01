@@ -345,8 +345,7 @@ function createCalculator(root, {title, includeBogo, deakoLights}){
   function paidAmt(it,q){ return (it.bogo?Math.ceil(q/2):q)*it.price; }
   function bogoSave(it,q){ return it.bogo? (q-Math.ceil(q/2))*it.price : 0; }
   function proposalGroup(cat){
-    if(cat==="Base Equipment") return "Base Equipment";
-    if(cat==="Security") return "Total Security - Full Perimeter and Glass Break";
+    if(cat==="Base Equipment"||cat==="Security") return "Total Security - Full Perimeter and Glass Break";
     if(cat==="Life Safety") return "Total Life and Safety";
     if(cat==="Video") return "Surveillance";
     return "Custom Features";
@@ -354,7 +353,6 @@ function createCalculator(root, {title, includeBogo, deakoLights}){
   function collectProposal(){
     const map=catalogMap();
     const groups={
-      "Base Equipment":{base:[],paid:[]},
       "Total Security - Full Perimeter and Glass Break":{base:[],paid:[]},
       "Total Life and Safety":{base:[],paid:[]},
       "Surveillance":{base:[],paid:[]},
@@ -401,16 +399,15 @@ function createCalculator(root, {title, includeBogo, deakoLights}){
   }
   function buildProposalHTML(){
     const d=collectProposal();
-    const brace=`<div class="brace-wrap" aria-hidden="true"><svg class="brace" viewBox="-8 0 52 200" preserveAspectRatio="none"><path d="M8 2 C-4 3 -6 12 10 22 C24 32 26 48 26 72 C26 90 38 96 38 100 C38 104 26 110 26 128 C26 152 24 168 10 178 C-6 188 -4 197 8 198" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>`;
+    const brace=`<div class="brace-wrap" aria-hidden="true"><svg class="brace" viewBox="0 0 36 200" preserveAspectRatio="none"><path d="M6 2 C22 6 26 22 26 50 C26 85 34 96 34 100 C34 104 26 115 26 150 C26 178 22 194 6 198" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></div>`;
     const rule=`<div class="lad-rule" aria-hidden="true"><svg viewBox="0 0 240 8" preserveAspectRatio="none"><path d="M2 4.2 C28 3.1 52 4.6 78 3.8 C108 2.9 132 4.7 164 3.6 C190 2.8 214 4.5 238 3.9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></div>`;
     const headClass={
-      "Base Equipment":" phead-base",
       "Total Security - Full Perimeter and Glass Break":" phead-sec",
       "Total Life and Safety":" phead-life",
       "Surveillance":" phead-surv",
       "Custom Features":" phead-cust"
     };
-    const groupOrder=["Base Equipment","Total Security - Full Perimeter and Glass Break","Total Life and Safety","Surveillance","Custom Features"];
+    const groupOrder=["Total Security - Full Perimeter and Glass Break","Total Life and Safety","Surveillance","Custom Features"];
     let left="";
     groupOrder.forEach(name=>{
       const g=d.groups[name];
@@ -423,35 +420,32 @@ function createCalculator(root, {title, includeBogo, deakoLights}){
         const save=it.save?` <span class="psave">(${pFig(it.save,true)} free)</span>`:"";
         rows+=`<div class="pline" data-kind="paid" data-id="${esc(it.id)}"><span class="pq">${it.qty}</span> <span class="pn">${esc(it.name)}${save}</span></div>`;
       });
-      const headHtml=name==="Total Security - Full Perimeter and Glass Break"
-        ? "Total Security -<br>Full Perimeter and Glass Break"
-        : esc(name);
-      left+=`<div class="pgroup" data-group="${esc(name)}"><div class="plines">${rows}</div>${brace}<div class="phead${headClass[name]||""}">${headHtml}</div></div>`;
+      left+=`<div class="pgroup" data-group="${esc(name)}"><div class="plines">${rows}</div>${brace}<div class="phead${headClass[name]||""}">${esc(name)}</div></div>`;
     });
     if(!left) left=`<div class="pempty">No equipment selected.</div>`;
     const tsv=d.sub+SYSTEM_CREDIT;
     let ladder=`<div class="lad-title" id="tsv"><span class="lad-lab">Total System Value</span></div>
-      <div class="lad-row lad-hero" id="tsvAmt"><span class="lad-amt" data-val="${tsv}">${pFig(tsv,true)}</span></div>
+      <div class="lad-row" id="tsvAmt"><span class="lad-amt" data-val="${tsv}">${pFig(tsv,false)}</span></div>
       <div class="lad-row" id="sysDisc"><span class="lad-amt" data-val="${SYSTEM_CREDIT}">-${pFig(SYSTEM_CREDIT,false)}</span><span class="lad-lab">system discount</span></div>
       ${rule}
-      <div class="lad-row lad-hero" id="systemPrice"><span class="lad-amt" data-val="${d.sub}">${pFig(d.sub,false)}</span></div>`;
+      <div class="lad-row" id="systemPrice"><span class="lad-amt" data-val="${d.sub}">${pFig(d.sub,false)}</span></div>`;
     if(d.disc>0){
       ladder+=`<div class="lad-row" id="pctDisc"><span class="lad-amt" data-val="${d.disc}">-${pFig(d.disc,true)}</span><span class="lad-lab">${d.pct}% Discount</span></div>`;
     }
     if(d.v>0){
       ladder+=`<div class="lad-row" id="voucher"><span class="lad-amt" data-val="${d.v}">-${pFig(d.v,true)}</span><span class="lad-lab">Voucher</span></div>
         ${rule}
-        <div class="lad-row lad-hero" id="afterVoucher"><span class="lad-amt" data-val="${d.after}">${pFig(d.after,true)}</span></div>`;
+        <div class="lad-row" id="afterVoucher"><span class="lad-amt" data-val="${d.after}">${pFig(d.after,true)}</span></div>`;
     } else if(d.disc>0){
       ladder+=`${rule}
-        <div class="lad-row lad-hero" id="afterVoucher"><span class="lad-amt" data-val="${d.after}">${pFig(d.after,true)}</span></div>`;
+        <div class="lad-row" id="afterVoucher"><span class="lad-amt" data-val="${d.after}">${pFig(d.after,true)}</span></div>`;
     }
     if(d.fee>0){
       ladder+=`<div class="lad-row" id="fee"><span class="lad-amt" data-val="${d.fee}">+${pFig(d.fee,true)}</span><span class="lad-lab">Activation Fee</span></div>`;
     }
     ladder+=`<div class="lad-row" id="taxLine"><span class="lad-amt" data-val="${d.taxAmt}">+${pFig(d.taxAmt,false)}</span><span class="lad-lab">TAX</span></div>
       ${rule}
-      <div class="lad-total lad-hero"><span class="circled-wrap"><svg class="oval" viewBox="0 0 220 78" preserveAspectRatio="none" aria-hidden="true"><ellipse cx="110" cy="39" rx="104" ry="34" fill="none" stroke="currentColor" stroke-width="2.4"/></svg><span class="circled" data-val="${d.total}" id="circledTotal">${pFig(d.total,true)}</span></span></div>
+      <div class="lad-total"><span class="circled-wrap"><svg class="oval" viewBox="0 0 220 78" preserveAspectRatio="none" aria-hidden="true"><ellipse cx="110" cy="39" rx="104" ry="34" fill="none" stroke="currentColor" stroke-width="2.4"/></svg><span class="circled" data-val="${d.total}" id="circledTotal">${pFig(d.total,true)}</span></span></div>
       <div class="lad-row" id="flexLine"><span class="lad-amt" data-val="${d.total/3}">${pFig(d.total/3,false)}</span><span class="lad-lab">FLEX</span></div>
       <div class="lad-row" id="moLine"><span class="lad-amt" data-val="${d.total/36}">${pFig(d.total/36,true)}</span><span class="lad-lab">36 months</span></div>`;
     let bottom="";
@@ -478,65 +472,60 @@ function createCalculator(root, {title, includeBogo, deakoLights}){
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&display=swap" rel="stylesheet">
 <style>
-@page{size:letter;margin:.12in}
+@page{size:letter;margin:.4in}
 html,body{margin:0;background:#fff;color:#1a3d86}
 body{font-family:"Caveat","Segoe Print","Bradley Hand",cursive;font-weight:700;padding:0;font-size:23px;line-height:1.38;-webkit-font-smoothing:antialiased}
-.sheet{box-sizing:border-box;width:8.5in;max-width:100%;min-height:11in;margin:0 auto;padding:.28in .32in .28in .12in;background:#fff;display:flex;flex-direction:column}
-.playout{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(280px,0.98fr);gap:10px 20px;align-items:start;flex:0 0 auto}
-.pleft{display:flex;flex-direction:column;gap:24px;min-width:0;margin:0;padding:0}
-.pgroup{display:grid;grid-template-columns:minmax(0,1.2fr) 40px minmax(130px,0.85fr);gap:2px 6px;align-items:stretch;padding:16px 0;margin:0;color:#1a3d86;overflow:visible}
-.plines{padding:4px 2px 4px 0;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:8px}
-.pline{display:grid;grid-template-columns:1.35em 1fr;gap:6px;align-items:baseline;padding:0;margin:0;font-size:23px;line-height:1.4}
-.pq{min-width:1.1em;text-align:left}
+.sheet{box-sizing:border-box;width:8.5in;max-width:100%;min-height:11in;margin:0 auto;padding:.4in .45in .38in;background:#fff;display:flex;flex-direction:column}
+.playout{display:grid;grid-template-columns:minmax(0,1.22fr) minmax(250px,0.88fr);gap:14px 28px;align-items:start;flex:0 0 auto}
+.pleft{display:flex;flex-direction:column;gap:18px;min-width:0}
+.pgroup{display:grid;grid-template-columns:minmax(0,1.2fr) 34px minmax(120px,0.7fr);gap:2px 8px;align-items:stretch}
+.plines{padding-right:2px;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:3px}
+.pline{display:grid;grid-template-columns:1.7em 1fr;gap:10px;align-items:baseline;padding:1px 0;font-size:23px;line-height:1.38}
+.pq{min-width:1.2em;text-align:right}
 .pn{min-width:0}
 .psave{font-weight:700;white-space:nowrap}
-.brace-wrap{position:relative;width:40px;min-height:0;align-self:stretch;overflow:visible}
+.brace-wrap{position:relative;width:34px;min-height:0;align-self:stretch}
 .brace-wrap .brace{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:visible;color:#1a3d86}
-.phead{display:flex;align-items:center;font-size:26px;line-height:1.2;padding:0 0 0 2px;margin:0;font-weight:700;max-width:100%;overflow-wrap:break-word}
-.phead-base{transform:rotate(-2deg);transform-origin:left center}
-.phead-sec{transform:rotate(-3deg);transform-origin:left center}
+.phead{display:flex;align-items:center;font-size:28px;line-height:1.22;padding-left:2px;font-weight:700}
+.phead-sec{transform:rotate(-4deg);transform-origin:left center}
 .phead-life{transform:rotate(-2.5deg);transform-origin:left center}
 .phead-surv{transform:rotate(-2.2deg);transform-origin:left center}
 .phead-cust{transform:rotate(-3deg);transform-origin:left center}
 .pright{padding-top:2px;display:flex;flex-direction:column;align-items:flex-start;gap:4px}
-.lad-title{text-align:center;font-size:28px;line-height:1.2;width:100%;align-self:stretch;margin:0 0 4px;font-weight:700}
+.lad-title{text-align:center;font-size:28px;line-height:1.2;width:100%;align-self:stretch;margin:0 0 8px;font-weight:700}
 .lad-row{display:flex;flex-direction:row;flex-wrap:nowrap;align-items:baseline;justify-content:flex-start;gap:.55em;width:max-content;max-width:100%;margin:2px 0;font-size:26px;line-height:1.35;white-space:nowrap}
 .lad-lab{font-weight:700;text-align:left;margin:0;padding:0;flex:0 0 auto}
 .lad-amt{font-variant-numeric:tabular-nums;font-weight:700;text-align:left;margin:0;padding:0;flex:0 0 auto}
 .lad-rule{width:11em;max-width:100%;height:12px;margin:2px 0 6px;align-self:flex-start}
 .lad-rule svg{width:100%;height:100%;display:block;overflow:visible}
-.lad-total{display:flex;justify-content:center;width:100%;margin:4px 0 2px}
-.circled-wrap{position:relative;display:inline-flex;align-items:center;justify-content:center;padding:12px 26px;min-width:180px}
+.lad-total{display:flex;justify-content:flex-start;width:100%;margin:12px 0 10px}
+.circled-wrap{position:relative;display:inline-flex;align-items:center;justify-content:center;padding:16px 28px;min-width:180px}
 .circled-wrap .oval{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
-.circled{position:relative;z-index:1;font-size:44px;font-weight:700;line-height:1;white-space:nowrap}
-.lad-hero{width:100%;justify-content:center;text-align:center}
-.lad-hero .lad-amt{font-size:42px;line-height:1.1}
-#tsvAmt .lad-amt{font-size:44px}
-#systemPrice .lad-amt,#afterVoucher .lad-amt{font-size:42px}
-.pdisc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);align-items:start;justify-content:stretch;width:100%;margin-top:6px;padding-top:0;column-gap:8px}
-.pdisc-mid{grid-column:1;justify-self:center;text-align:center;font-weight:700;transform:rotate(-0.7deg)}
-.pdisc-right{grid-column:2;justify-self:start;padding:1.5em 0 0 4px;text-align:left;transform:rotate(1.3deg);min-width:0}
-.dlabel{font-size:26px;line-height:1.05;margin-bottom:4px;transform:rotate(-1deg);display:inline-block;white-space:nowrap}
-.dlines{display:flex;flex-direction:column;align-items:center;gap:1px}
-.dlines .dline{display:flex;gap:8px;justify-content:center;font-size:26px;line-height:1.25}
+.circled{position:relative;z-index:1;font-size:38px;font-weight:700;line-height:1;white-space:nowrap}
+.pdisc{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;width:100%;margin-top:auto;padding-top:28px;column-gap:12px}
+.pdisc-mid{grid-column:2;justify-self:center;text-align:center;font-weight:700;transform:rotate(-0.7deg)}
+.pdisc-right{grid-column:3;justify-self:start;padding:8px 0 0 28px;text-align:left;transform:rotate(1.3deg)}
+.dlabel{font-size:36px;line-height:1.1;margin-bottom:6px;transform:rotate(-1.6deg);display:inline-block}
+.dlines{display:flex;flex-direction:column;align-items:center;gap:2px}
+.dlines .dline{display:flex;gap:8px;justify-content:center;font-size:30px;line-height:1.3}
 .dline-1{transform:rotate(-0.8deg) translateX(3px)}
 .dline-2{transform:rotate(1deg) translateX(-4px)}
 .dline-3{transform:rotate(-0.5deg) translateX(5px)}
 .dsum-rule{width:150px;height:12px;margin:4px auto 0}
 .dsum-rule svg{width:100%;height:100%;display:block;overflow:visible}
-.dsum{font-size:28px;line-height:1.2;margin:2px 0 0;transform:rotate(1.1deg);display:inline-block}
-.dalt{font-size:23px;line-height:1.2;margin:0;white-space:normal;max-width:100%}
+.dsum{font-size:32px;line-height:1.25;margin:2px 0 0;transform:rotate(1.1deg);display:inline-block}
+.dalt{font-size:28px;line-height:1.3;margin:0}
 .dalt-1{transform:rotate(1.2deg) translateX(2px)}
 .dalt-2{transform:rotate(-0.9deg) translateX(-2px)}
 .dalt-3{transform:rotate(0.8deg) translateX(3px)}
 .pempty{opacity:.7}
 @media print{html,body{background:#fff}
 body{padding:0}
-.sheet{width:auto;min-height:0;padding:0;margin:0}
+.sheet{width:auto;min-height:9.95in;padding:0;margin:0}
 .pdisc{break-inside:avoid}}
-@media screen and (max-width:700px){.sheet{width:auto;min-height:0;padding:16px}.playout{grid-template-columns:1fr}.pgroup{grid-template-columns:1fr 32px minmax(110px,0.9fr)}.pdisc{grid-template-columns:auto auto;margin-top:16px}}
+@media screen and (max-width:700px){.sheet{width:auto;min-height:0;padding:20px}.playout{grid-template-columns:1fr}.pgroup{grid-template-columns:1fr 28px 1fr}.pdisc{grid-template-columns:1fr;margin-top:24px}.pdisc-mid,.pdisc-right{grid-column:1;justify-self:center;padding-left:0}}
 </style></head>
-<body><div class="sheet"><div class="playout"><div class="pleft">${left}</div><div class="pright">${ladder}${bottom}</div></div></div></body></html>`;
+<body><div class="sheet"><div class="playout"><div class="pleft">${left}</div><div class="pright">${ladder}</div></div>${bottom}</div></body></html>`;
   }
   function openProposalTab(){
     const html=buildProposalHTML();
