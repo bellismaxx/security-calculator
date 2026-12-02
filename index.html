@@ -470,7 +470,7 @@ function createCalculator(root, {title, includeBogo, deakoLights}){
         </div>
       </div>`;
     }
-    return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+    return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=816">
 <title>Proposal — ${esc(d.title)}</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -479,7 +479,7 @@ function createCalculator(root, {title, includeBogo, deakoLights}){
 @page{size:letter;margin:.4in .4in .4in .2in}
 html,body{margin:0;background:#fff;color:#1a3d86}
 body{font-family:"Caveat","Segoe Print","Bradley Hand",cursive;font-weight:700;padding:0;font-size:23px;line-height:1.38;-webkit-font-smoothing:antialiased}
-.sheet{box-sizing:border-box;width:8.5in;max-width:100%;min-height:11in;margin:0 auto;padding:.4in .45in .38in .22in;background:#fff;display:flex;flex-direction:column}
+.sheet{box-sizing:border-box;width:8.5in;max-width:none;min-height:11in;margin:0 auto;padding:.4in .45in .38in .22in;background:#fff;display:flex;flex-direction:column}.sheet-fit{width:100%}@media screen and (max-width:815.99px){html,body{overflow-x:hidden}.sheet{transform:scale(calc(100vw / 8.5in));transform-origin:top left}}
 .playout{display:grid;grid-template-columns:1fr max-content;gap:14px 20px;align-items:start;flex:0 0 auto;max-width:100%}
 .pleft{display:flex;flex-direction:column;gap:18px;width:max-content;max-width:100%;justify-self:start}
 .pgroup{display:grid;grid-template-columns:229px 34px 142px;gap:2px 8px;align-items:stretch}
@@ -533,9 +533,27 @@ body{font-family:"Caveat","Segoe Print","Bradley Hand",cursive;font-weight:700;p
 body{padding:0}
 .sheet{width:auto;min-height:9.95in;padding:0;margin:0}
 .pdisc{break-inside:avoid}}
-@media screen and (max-width:700px){.sheet{width:auto;min-height:0;padding:20px}.playout{grid-template-columns:1fr}.pgroup{grid-template-columns:1fr 28px 1fr}.pdisc{grid-template-columns:1fr;margin-top:24px}.pdisc-mid,.pdisc-right{grid-column:1;justify-self:center;padding-left:0}}
+
 </style></head>
-<body><div class="sheet"><div class="playout"><div class="pleft">${left}</div><div class="pright">${ladder}</div></div>${bottom}</div></body></html>`;
+<body><div class="sheet-fit"><div class="sheet"><div class="playout"><div class="pleft">${left}</div><div class="pright">${ladder}</div></div>${bottom}</div></div>
+<script>
+(function(){
+  var sheet=document.querySelector(".sheet");
+  var wrap=document.querySelector(".sheet-fit");
+  if(!sheet||!wrap)return;
+  function apply(){
+    if(window.matchMedia("print").matches){wrap.style.height="";return;}
+    var scale=Math.min(1, document.documentElement.clientWidth/sheet.offsetWidth);
+    wrap.style.height=Math.ceil(sheet.offsetHeight*scale)+"px";
+  }
+  apply();
+  window.addEventListener("resize",apply);
+  window.addEventListener("beforeprint",function(){wrap.style.height="";});
+  window.addEventListener("afterprint",apply);
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(apply);
+})();
+<\/script>
+</body></html>`;
   }
   function openProposalTab(){
     const html=buildProposalHTML();
