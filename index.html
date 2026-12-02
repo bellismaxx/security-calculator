@@ -401,6 +401,7 @@ function createCalculator(root, {title, includeBogo, deakoLights}){
     const d=collectProposal();
     const brace=`<div class="brace-wrap" aria-hidden="true"><svg class="brace" viewBox="0 0 36 200" preserveAspectRatio="none"><path d="M6 2 C22 6 26 22 26 50 C26 85 34 96 34 100 C34 104 26 115 26 150 C26 178 22 194 6 198" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></div>`;
     const rule=`<div class="lad-rule" aria-hidden="true"><svg viewBox="0 0 240 8" preserveAspectRatio="none"><path d="M2 4.2 C28 3.1 52 4.6 78 3.8 C108 2.9 132 4.7 164 3.6 C190 2.8 214 4.5 238 3.9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></div>`;
+    const groupSep=`<div class="psep" aria-hidden="true"><svg viewBox="0 0 240 8" preserveAspectRatio="none"><path d="M2 4.2 C28 3.1 52 4.6 78 3.8 C108 2.9 132 4.7 164 3.6 C190 2.8 214 4.5 238 3.9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></div>`;
     const headClass={
       "Total Security - Full Perimeter and Glass Break":" phead-sec",
       "Total Life and Safety":" phead-life",
@@ -409,9 +410,9 @@ function createCalculator(root, {title, includeBogo, deakoLights}){
     };
     const groupOrder=["Total Security - Full Perimeter and Glass Break","Total Life and Safety","Surveillance","Custom Features"];
     let left="";
-    groupOrder.forEach(name=>{
+    const visible=groupOrder.filter(name=>{const g=d.groups[name];return g.base.length||g.paid.length});
+    visible.forEach((name,gi)=>{
       const g=d.groups[name];
-      if(!g.base.length && !g.paid.length) return;
       let rows="";
       g.base.forEach(it=>{
         rows+=`<div class="pline" data-kind="base" data-id="${esc(it.id)}"><span class="pq">${it.qty}</span> <span class="pn">${esc(it.name)}</span></div>`;
@@ -420,34 +421,37 @@ function createCalculator(root, {title, includeBogo, deakoLights}){
         const save=it.save?` <span class="psave">(${pFig(it.save,true)} free)</span>`:"";
         rows+=`<div class="pline" data-kind="paid" data-id="${esc(it.id)}"><span class="pq">${it.qty}</span> <span class="pn">${esc(it.name)}${save}</span></div>`;
       });
-      left+=`<div class="pgroup" data-group="${esc(name)}"><div class="plines">${rows}</div>${brace}<div class="phead${headClass[name]||""}">${esc(name)}</div></div>`;
+      left+=`<div class="pgroup" data-group="${esc(name)}"><div class="plines">${rows}</div>${brace}<div class="phead${headClass[name]||""}">${esc(name)}</div>${gi<visible.length-1?groupSep:""}</div>`;
     });
     if(!left) left=`<div class="pempty">No equipment selected.</div>`;
     const tsv=d.sub+SYSTEM_CREDIT;
+    const op=(s="")=>`<span class="lad-op">${s}</span>`;
     let ladder=`<div class="lad-title" id="tsv"><span class="lad-lab">Total System Value</span></div>
-      <div class="lad-row" id="tsvAmt"><span class="lad-amt" data-val="${tsv}">${pFig(tsv,false)}</span></div>
-      <div class="lad-row" id="sysDisc"><span class="lad-amt" data-val="${SYSTEM_CREDIT}">-${pFig(SYSTEM_CREDIT,false)}</span><span class="lad-lab">system discount</span></div>
+      <div class="lad-math">
+      <div class="lad-row lad-lead" id="tsvAmt"><span class="lad-fig">${op()}<span class="lad-amt" data-val="${tsv}">${pFig(tsv,true)}</span></span></div>
+      <div class="lad-row" id="sysDisc"><span class="lad-fig">${op("-")}<span class="lad-amt" data-val="${SYSTEM_CREDIT}">${pFig(SYSTEM_CREDIT,true)}</span></span><span class="lad-lab">system discount</span></div>
       ${rule}
-      <div class="lad-row" id="systemPrice"><span class="lad-amt" data-val="${d.sub}">${pFig(d.sub,false)}</span></div>`;
+      <div class="lad-row" id="systemPrice"><span class="lad-fig">${op()}<span class="lad-amt" data-val="${d.sub}">${pFig(d.sub,true)}</span></span></div>`;
     if(d.disc>0){
-      ladder+=`<div class="lad-row" id="pctDisc"><span class="lad-amt" data-val="${d.disc}">-${pFig(d.disc,true)}</span><span class="lad-lab">${d.pct}% Discount</span></div>`;
+      ladder+=`<div class="lad-row" id="pctDisc"><span class="lad-fig">${op("-")}<span class="lad-amt" data-val="${d.disc}">${pFig(d.disc,true)}</span></span><span class="lad-lab">${d.pct}% Discount</span></div>`;
     }
     if(d.v>0){
-      ladder+=`<div class="lad-row" id="voucher"><span class="lad-amt" data-val="${d.v}">-${pFig(d.v,true)}</span><span class="lad-lab">Voucher</span></div>
+      ladder+=`<div class="lad-row" id="voucher"><span class="lad-fig">${op("-")}<span class="lad-amt" data-val="${d.v}">${pFig(d.v,true)}</span></span><span class="lad-lab">Voucher</span></div>
         ${rule}
-        <div class="lad-row" id="afterVoucher"><span class="lad-amt" data-val="${d.after}">${pFig(d.after,true)}</span></div>`;
+        <div class="lad-row" id="afterVoucher"><span class="lad-fig">${op()}<span class="lad-amt" data-val="${d.after}">${pFig(d.after,true)}</span></span></div>`;
     } else if(d.disc>0){
       ladder+=`${rule}
-        <div class="lad-row" id="afterVoucher"><span class="lad-amt" data-val="${d.after}">${pFig(d.after,true)}</span></div>`;
+        <div class="lad-row" id="afterVoucher"><span class="lad-fig">${op()}<span class="lad-amt" data-val="${d.after}">${pFig(d.after,true)}</span></span></div>`;
     }
     if(d.fee>0){
-      ladder+=`<div class="lad-row" id="fee"><span class="lad-amt" data-val="${d.fee}">+${pFig(d.fee,true)}</span><span class="lad-lab">Activation Fee</span></div>`;
+      ladder+=`<div class="lad-row" id="fee"><span class="lad-fig">${op("+")}<span class="lad-amt" data-val="${d.fee}">${pFig(d.fee,true)}</span></span><span class="lad-lab">Activation Fee</span></div>`;
     }
-    ladder+=`<div class="lad-row" id="taxLine"><span class="lad-amt" data-val="${d.taxAmt}">+${pFig(d.taxAmt,false)}</span><span class="lad-lab">TAX</span></div>
+    ladder+=`<div class="lad-row" id="taxLine"><span class="lad-fig">${op("+")}<span class="lad-amt" data-val="${d.taxAmt}">${pFig(d.taxAmt,false)}</span></span><span class="lad-lab">TAX</span></div>
       ${rule}
       <div class="lad-total"><span class="circled-wrap"><svg class="oval" viewBox="0 0 220 78" preserveAspectRatio="none" aria-hidden="true"><ellipse cx="110" cy="39" rx="104" ry="34" fill="none" stroke="currentColor" stroke-width="2.4"/></svg><span class="circled" data-val="${d.total}" id="circledTotal">${pFig(d.total,true)}</span></span></div>
-      <div class="lad-row" id="flexLine"><span class="lad-amt" data-val="${d.total/3}">${pFig(d.total/3,false)}</span><span class="lad-lab">FLEX</span></div>
-      <div class="lad-row" id="moLine"><span class="lad-amt" data-val="${d.total/36}">${pFig(d.total/36,true)}</span><span class="lad-lab">36 months</span></div>`;
+      <div class="lad-row" id="flexLine"><span class="lad-fig">${op()}<span class="lad-amt" data-val="${d.total/3}">${pFig(d.total/3,true)}</span></span><span class="lad-lab">FLEX</span></div>
+      <div class="lad-row" id="moLine"><span class="lad-fig">${op()}<span class="lad-amt" data-val="${d.total/36}">${pFig(d.total/36,true)}</span></span><span class="lad-lab">36 months</span></div>
+      </div>`;
     let bottom="";
     if(d.discLines.length && d.discSum>0){
       const lines=d.discLines.map((x,i)=>`<div class="dline dline-${i+1}" data-val="${x.unit}"><span class="lad-amt">-${pFig(x.unit,false)}</span></div>`).join("");
@@ -472,42 +476,48 @@ function createCalculator(root, {title, includeBogo, deakoLights}){
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&display=swap" rel="stylesheet">
 <style>
-@page{size:letter;margin:.4in}
+@page{size:letter;margin:.4in .4in .4in .2in}
 html,body{margin:0;background:#fff;color:#1a3d86}
 body{font-family:"Caveat","Segoe Print","Bradley Hand",cursive;font-weight:700;padding:0;font-size:23px;line-height:1.38;-webkit-font-smoothing:antialiased}
-.sheet{box-sizing:border-box;width:8.5in;max-width:100%;min-height:11in;margin:0 auto;padding:.4in .45in .38in;background:#fff;display:flex;flex-direction:column}
-.playout{display:grid;grid-template-columns:minmax(0,1.22fr) minmax(250px,0.88fr);gap:14px 28px;align-items:start;flex:0 0 auto}
-.pleft{display:flex;flex-direction:column;gap:18px;min-width:0}
-.pgroup{display:grid;grid-template-columns:minmax(0,1.2fr) 34px minmax(120px,0.7fr);gap:2px 8px;align-items:stretch}
-.plines{padding-right:2px;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:3px}
-.pline{display:grid;grid-template-columns:1.7em 1fr;gap:10px;align-items:baseline;padding:1px 0;font-size:23px;line-height:1.38}
+.sheet{box-sizing:border-box;width:8.5in;max-width:100%;min-height:11in;margin:0 auto;padding:.4in .45in .38in .22in;background:#fff;display:flex;flex-direction:column}
+.playout{display:grid;grid-template-columns:1fr max-content;gap:14px 20px;align-items:start;flex:0 0 auto;max-width:100%}
+.pleft{display:flex;flex-direction:column;gap:18px;width:max-content;max-width:100%;justify-self:start}
+.pgroup{display:grid;grid-template-columns:229px 34px 142px;gap:2px 8px;align-items:stretch}
+.plines{padding-right:2px;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:2px}
+.pline{display:grid;grid-template-columns:1.7em 1fr;gap:10px;align-items:baseline;padding:0;font-size:23px;line-height:1.22}
 .pq{min-width:1.2em;text-align:right}
 .pn{min-width:0}
 .psave{font-weight:700;white-space:nowrap}
 .brace-wrap{position:relative;width:34px;min-height:0;align-self:stretch}
 .brace-wrap .brace{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:visible;color:#1a3d86}
-.phead{display:flex;align-items:center;font-size:28px;line-height:1.22;padding-left:2px;font-weight:700}
+.phead{display:flex;align-items:center;font-size:28px;line-height:1.22;padding-left:2px;font-weight:700}.psep{grid-column:1;width:100%;height:10px;margin:8px 0 0;pointer-events:none}.psep svg{width:100%;height:100%;display:block;overflow:visible}
 .phead-sec{transform:rotate(-4deg);transform-origin:left center}
 .phead-life{transform:rotate(-2.5deg);transform-origin:left center}
 .phead-surv{transform:rotate(-2.2deg);transform-origin:left center}
 .phead-cust{transform:rotate(-3deg);transform-origin:left center}
 .pright{padding-top:2px;display:flex;flex-direction:column;align-items:flex-start;gap:4px}
 .lad-title{text-align:center;font-size:28px;line-height:1.2;width:100%;align-self:stretch;margin:0 0 8px;font-weight:700}
-.lad-row{display:flex;flex-direction:row;flex-wrap:nowrap;align-items:baseline;justify-content:flex-start;gap:.55em;width:max-content;max-width:100%;margin:2px 0;font-size:26px;line-height:1.35;white-space:nowrap}
-.lad-lab{font-weight:700;text-align:left;margin:0;padding:0;flex:0 0 auto}
-.lad-amt{font-variant-numeric:tabular-nums;font-weight:700;text-align:left;margin:0;padding:0;flex:0 0 auto}
-.lad-rule{width:11em;max-width:100%;height:12px;margin:2px 0 6px;align-self:flex-start}
-.lad-rule svg{width:100%;height:100%;display:block;overflow:visible}
-.lad-total{display:flex;justify-content:flex-start;width:100%;margin:12px 0 10px}
+.lad-math{display:grid;grid-template-columns:max-content auto;column-gap:.3em;row-gap:2px;align-items:baseline;justify-content:start;width:max-content;max-width:100%;font-size:26px;line-height:1.35}
+.lad-row{display:contents}
+.lad-fig{grid-column:1;display:flex;justify-content:flex-end;align-items:baseline;column-gap:.12em;white-space:nowrap}
+.lad-op{font-weight:700;text-align:center;margin:0;padding:0;white-space:nowrap}
+.lad-lab{font-weight:700;text-align:left;margin:0;padding:0}
+.lad-math .lad-lab{grid-column:2;padding-left:.15em;white-space:nowrap}
+.lad-amt{font-variant-numeric:tabular-nums;font-weight:700;text-align:right;margin:0;padding:0;white-space:nowrap}
+.lad-lead .lad-amt{font-size:32px;line-height:1.15}
+.lad-rule{grid-column:1/-1;width:0;min-width:100%;height:12px;margin:1px 0 3px;overflow:hidden;justify-self:stretch}
+.lad-rule svg{width:100%;height:12px;display:block}
+.lad-total{grid-column:1;display:flex;justify-content:center;width:0;min-width:100%;margin:8px 0 6px;overflow:visible;justify-self:stretch}
+.lad-total .circled-wrap{min-width:180px;flex:0 0 auto;transform:translateX(36px)}
 .circled-wrap{position:relative;display:inline-flex;align-items:center;justify-content:center;padding:16px 28px;min-width:180px}
 .circled-wrap .oval{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
 .circled{position:relative;z-index:1;font-size:38px;font-weight:700;line-height:1;white-space:nowrap}
-.pdisc{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;width:100%;margin-top:auto;padding-top:28px;column-gap:12px}
+.pdisc{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;width:100%;margin-top:.20in;padding-top:0;column-gap:12px}
 .pdisc-mid{grid-column:2;justify-self:center;text-align:center;font-weight:700;transform:rotate(-0.7deg)}
 .pdisc-right{grid-column:3;justify-self:start;padding:8px 0 0 28px;text-align:left;transform:rotate(1.3deg)}
 .dlabel{font-size:36px;line-height:1.1;margin-bottom:6px;transform:rotate(-1.6deg);display:inline-block}
-.dlines{display:flex;flex-direction:column;align-items:center;gap:2px}
-.dlines .dline{display:flex;gap:8px;justify-content:center;font-size:30px;line-height:1.3}
+.dlines{display:flex;flex-direction:column;align-items:center;gap:0}
+.dlines .dline{display:flex;gap:8px;justify-content:center;font-size:30px;line-height:1}
 .dline-1{transform:rotate(-0.8deg) translateX(3px)}
 .dline-2{transform:rotate(1deg) translateX(-4px)}
 .dline-3{transform:rotate(-0.5deg) translateX(5px)}
