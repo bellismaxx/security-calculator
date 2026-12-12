@@ -113,6 +113,10 @@ button.modal-done{width:100%;margin-top:0}
 
 .bar-actions{display:flex;flex-wrap:wrap;gap:8px}
 button.proposal{background:var(--accent);color:#fff;border-color:var(--accent);font-size:21px;height:58px;padding:0 18px;min-width:0;width:auto}
+@media (max-width:520px){
+  .tax-seg{display:grid;grid-template-columns:1fr 1fr}
+  .tax-seg button{width:100%;min-width:0;padding:0 10px}
+}
 </style>
 </head>
 <body>
@@ -449,7 +453,7 @@ const ALL_CATS=[
  ["Custom Features",[["insiren","Indoor siren",129],["outsiren","Outdoor siren",299],["eero","Eero base Wi-Fi hub",159],["eeropro","Eero Pro Wi-Fi hub",250],["floodsensor","Flood Sensor",149]]]
 ];
 const PLANS=[["full","Pay in full"],["flex","Flex Pay (3 payments)"],["s36","Synchrony 36 mo, 0%"],["s25","Synchrony 25 mo, 0%"]];
-const TAX=[["0","No tax"],["6.5","6.5%"],["7.5","7.5%"]];
+const TAX=[["0","No tax"],["6.5","6.5%"],["7","7%"],["7.5","7.5%"]];
 const money=n=>"$"+n.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
 const line=(it,q)=>(it[3]?Math.ceil(q/2):q)*it[2];
 
@@ -502,7 +506,7 @@ function createCalculator(root, {title, includeBogo, deakoLights}){
     </div>
   </div>
   <div class="card"><h2>Sales tax</h2>
-    <div class="seg" id="${prefix}tax"></div>
+    <div class="seg tax-seg" id="${prefix}tax"></div>
   </div>
   <div class="card"><h2>Payment options</h2>
     <div class="seg" id="${prefix}plans"></div>
